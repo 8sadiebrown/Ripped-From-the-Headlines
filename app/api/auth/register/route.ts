@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       role: body.role === "teacher" ? "teacher" : "student",
     });
     await startSession(user.id);
-    return json({ role: user.role });
+    return json({ role: user.role, solo: body.role === "solo" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (/unique/i.test(message)) return json({ message: "An account with that email already exists." }, 400);

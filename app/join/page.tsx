@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { JoinForm } from "@/components/forms";
 import { getCurrentUser } from "@/lib/auth";
@@ -14,6 +15,7 @@ export default async function JoinPage() {
       <h1>Join with a code</h1>
       <p className="lede">Ask your teacher for the class code. You can be in more than one class.</p>
       <JoinForm />
+      <p className="muted">No class code? <Link href="/today">Continue on my own</Link>. You can join a class later from Progress.</p>
     </div>
   );
 }

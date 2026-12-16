@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { todayISO } from "@/lib/dates";
 import { currentStreak } from "@/lib/streak";
-import { completedDays, masteryFor, scheduledDays } from "@/lib/store";
+import { completedDays, listClassesForStudent, masteryFor, scheduledDays } from "@/lib/store";
+import { JoinForm } from "@/components/forms";
 import { UNITS } from "@/lib/units";
 
 export const metadata = { title: "Progress" };
@@ -15,6 +16,7 @@ export default async function ProgressPage() {
   const done = await completedDays(user.id);
   const streak = currentStreak(done, await scheduledDays(), today);
   const mastery = new Map((await masteryFor(user.id)).map((item) => [item.unit, item]));
+  const classes = user.role === "student" ? await listClassesForStudent(user.id) : [];
   return (
     <div className="narrow stack">
       <header>
@@ -40,6 +42,25 @@ export default async function ProgressPage() {
           );
         })}
       </ul>
+      {user.role === "student" ? (
+        <section className="card stack">
+          <h2>Class</h2>
+          {classes.length === 0 ? (
+            <>
+              <p className="muted">You&apos;re studying on your own. If a teacher gives you a class code, join here. Your streak, finished editions and progress stay with you.</p>
+              <JoinForm compact />
+            </>
+          ) : (
+            <>
+              <ul className="chips">{classes.map((item) => <li key={item.id} className="chip">{item.name}{item.archived ? " (archived)" : ""}</li>)}</ul>
+              <details>
+                <summary>Join another class</summary>
+                <div style={{ marginTop: "0.75rem" }}><JoinForm compact /></div>
+              </details>
+            </>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

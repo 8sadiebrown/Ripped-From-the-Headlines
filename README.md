@@ -36,7 +36,7 @@ npm test
 npm run dev
 ```
 
-Open http://localhost:3000. Create a teacher account, create a class, and copy the join code. Create a student account and join.
+Open http://localhost:3000. Create a teacher account, create a class, and copy the join code. Create a student account and join. Anyone studying without a class can pick "I'm on my own" at sign-up and go straight to today's headline; they can join a class later with a code from the Progress page.
 
 | Variable | Purpose |
 | --- | --- |

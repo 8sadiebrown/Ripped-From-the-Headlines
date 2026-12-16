@@ -67,7 +67,7 @@ export function validateNewAccount(input: { name: string; email: string; passwor
   if (name.length < 2 || name.length > 80) return "Enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()) || input.email.length > 120) return "Enter a valid email address.";
   if (input.password.length < 8 || input.password.length > 72) return "Use a password of 8 to 72 characters.";
-  if (input.role !== "teacher" && input.role !== "student") return "Choose teacher or student.";
+  if (input.role !== "teacher" && input.role !== "student" && input.role !== "solo") return "Choose teacher, student, or I'm on my own.";
   return null;
 }
 

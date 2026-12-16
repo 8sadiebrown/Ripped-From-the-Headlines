@@ -12,7 +12,7 @@ export default async function RegisterPage() {
     <div className="narrow">
       <p className="kicker">Account</p>
       <h1>Create an account</h1>
-      <p className="lede">Teachers get a join code. Students use that code to reach the class.</p>
+      <p className="lede">Students join a class with a teacher&apos;s code. Studying on your own? Pick &ldquo;I&apos;m on my own&rdquo; and start right away, no code needed.</p>
       <RegisterForm />
       <p>Already registered? <Link href="/login">Log in</Link></p>
     </div>

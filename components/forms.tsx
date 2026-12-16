@@ -9,7 +9,7 @@ async function postJson(url: string, body: unknown) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = (await response.json().catch(() => ({}))) as { message?: string; role?: string; assignmentId?: string };
+  const data = (await response.json().catch(() => ({}))) as { message?: string; role?: string; solo?: boolean; assignmentId?: string };
   return { ok: response.ok, data };
 }
 
@@ -65,7 +65,7 @@ export function RegisterForm() {
       setError(result.data.message || "Could not create the account.");
       return;
     }
-    router.push(result.data.role === "teacher" ? "/teach" : "/join");
+    router.push(result.data.role === "teacher" ? "/teach" : result.data.solo ? "/today" : "/join");
     router.refresh();
   }
   return (
@@ -75,9 +75,10 @@ export function RegisterForm() {
       <label className="field"><span>Password</span><input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
       <label className="field"><span>Confirm password</span><input name="confirm" type="password" autoComplete="new-password" minLength={8} required /></label>
       <fieldset className="choices">
-        <legend>I am a</legend>
-        <label className="choice"><input type="radio" name="role" value="student" defaultChecked /><span>Student</span></label>
-        <label className="choice"><input type="radio" name="role" value="teacher" /><span>Teacher</span></label>
+        <legend>I am</legend>
+        <label className="choice"><input type="radio" name="role" value="student" defaultChecked /><span><strong>A student</strong><span className="choice-note">I have a class code from my teacher</span></span></label>
+        <label className="choice"><input type="radio" name="role" value="solo" /><span><strong>I&apos;m on my own</strong><span className="choice-note">Studying solo, no class</span></span></label>
+        <label className="choice"><input type="radio" name="role" value="teacher" /><span><strong>A teacher</strong><span className="choice-note">I run a class and get a join code</span></span></label>
       </fieldset>
       <p className="muted">We store your name and email, and a hash of your password. Answers are kept so a teacher can review them. <a href="/privacy">Privacy note</a></p>
       {error ? <p className="error" role="alert">{error}</p> : null}

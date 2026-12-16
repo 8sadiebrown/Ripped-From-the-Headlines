@@ -141,6 +141,9 @@ textarea { min-height: 7rem; resize: vertical; }
   border: 1px solid var(--line); border-radius: 0.75rem; background: var(--paper);
 }
 .choice input { margin-top: 0.3rem; }
+.choice strong { display: block; font-weight: 600; }
+.choice-note { display: block; color: var(--muted); font-size: 0.9rem; }
+.choice:has(input:checked) { border-color: var(--ink); }
 .error { color: var(--bad); background: var(--bad-bg); padding: 0.55rem 0.7rem; border-radius: 0.6rem; }
 .ok-note { color: var(--good); }
 .streak {

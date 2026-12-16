@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClassSwitcher, GenerateButton, JoinForm } from "@/components/forms";
+import { ClassSwitcher, GenerateButton } from "@/components/forms";
 import { getActiveClassId, getCurrentUser } from "@/lib/auth";
 import { ensureToday, generationStatus } from "@/lib/daily";
 import { formatDay, formatScore, todayISO } from "@/lib/dates";
@@ -37,13 +37,6 @@ export default async function TodayPage() {
           <span className="muted">{streak.doneToday ? "Today is in the books." : "Finish today to keep it going."}</span>
         </p>
       </header>
-      {user.role === "student" && classes.length === 0 ? (
-        <section className="card stack">
-          <h2>Join your class</h2>
-          <p>You can still play today. A join code puts your score on the teacher&apos;s list.</p>
-          <JoinForm compact />
-        </section>
-      ) : null}
       <ClassSwitcher classes={classes.filter((item) => !item.archived)} activeId={classId} />
       <article className="card stack">
         {shown.isSeed || assignment.isSeed ? <p className="banner">Sample edition. This is seed content from a real past story, not a live morning edition.</p> : null}
