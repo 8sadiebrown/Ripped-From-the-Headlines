@@ -326,6 +326,12 @@ export async function listClassesForStudent(userId: string): Promise<ClassRow[]>
   return result.rows.map((row) => mapClass(row as SqlRow));
 }
 
+/** True for a student (or solo learner) who is not enrolled in any class. Teachers are never "on their own". */
+export async function isStudyingSolo(user: { id: string; role: string }): Promise<boolean> {
+  if (user.role !== "student") return false;
+  return (await listClassesForStudent(user.id)).length === 0;
+}
+
 export async function setClassArchived(classId: string, teacherId: string, archived: boolean): Promise<void> {
   await ready();
   await db().execute({

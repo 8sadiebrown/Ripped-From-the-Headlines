@@ -5,7 +5,7 @@ import { getActiveClassId, getCurrentUser } from "@/lib/auth";
 import { ensureToday, generationStatus } from "@/lib/daily";
 import { formatDay, formatScore, todayISO } from "@/lib/dates";
 import { currentStreak } from "@/lib/streak";
-import { completedDays, isEnrolled, listClassesForStudent, officialPlay, resolveDay, scheduledDays } from "@/lib/store";
+import { completedDays, isEnrolled, isStudyingSolo, listClassesForStudent, officialPlay, resolveDay, scheduledDays } from "@/lib/store";
 import { unitLabel } from "@/lib/units";
 
 export const metadata = { title: "Today" };
@@ -25,6 +25,7 @@ export default async function TodayPage() {
   const streak = currentStreak(await completedDays(user.id), await scheduledDays(), day);
   const status = await generationStatus(user.id);
   const shown = play?.snapshot ?? assignment;
+  const solo = await isStudyingSolo(user);
 
   return (
     <div className="narrow stack">
@@ -47,7 +48,7 @@ export default async function TodayPage() {
         {play ? (
           <>
             <p className="hero-score">{formatScore(play.teacherScore ?? play.autoScore)}<span style={{ fontSize: "1.2rem" }}>/{formatScore(play.teacherScore != null ? play.totalMax : play.autoMax)}</span></p>
-            <p className="muted">{play.teacherScore != null ? "Teacher grade, the one that counts." : `Automatic score. ${play.snapshot.questions.filter((question) => question.kind === "short").length} short answers are with your teacher.`}</p>
+            <p className="muted">{play.teacherScore != null ? "Teacher grade, the one that counts." : `Automatic score. ${play.snapshot.questions.filter((question) => question.kind === "short").length} short answers are ${solo ? "saved to your progress" : "with your teacher"}.`}</p>
             <div className="row">
               <Link className="btn primary" href={`/results/${play.id}`}>See results</Link>
               <Link className="btn" href={`/play/${assignment.id}?mode=redo`}>Redo for practice</Link>

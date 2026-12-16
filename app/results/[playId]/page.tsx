@@ -9,7 +9,7 @@ import { formatDay, formatScore, todayISO } from "@/lib/dates";
 import { solutionAnswer, toPublicGraph } from "@/lib/graph/model";
 import { gradeAssignment } from "@/lib/grade-assignment";
 import { currentStreak } from "@/lib/streak";
-import { completedDays, getPlay, scheduledDays } from "@/lib/store";
+import { completedDays, getPlay, isStudyingSolo, scheduledDays } from "@/lib/store";
 import { unitLabel } from "@/lib/units";
 
 export const metadata = { title: "Results" };
@@ -33,6 +33,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ playId
   const streak = currentStreak(await completedDays(user.id), await scheduledDays(), day);
   const feedback = play.aiFeedback ? (JSON.parse(play.aiFeedback) as FeedbackItem[]) : null;
   const autoMarks = report.items.filter((item) => item.kind !== "short");
+  const solo = await isStudyingSolo(user);
 
   return (
     <div className="narrow stack">
@@ -61,7 +62,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ playId
         <ul className="marks" aria-label="Automatic items">
           {autoMarks.map((item) => <li key={item.id} className={item.ok ? "hit" : "miss"} title={item.ok ? "Correct" : "Missed"} />)}
         </ul>
-        {report.shortCount > 0 && play.teacherScore == null ? <p className="muted">{report.shortCount} short answers are saved for your teacher. The automatic score does not include them yet.</p> : null}
+        {report.shortCount > 0 && play.teacherScore == null ? <p className="muted">{report.shortCount} short answers are saved {solo ? "to your progress" : "for your teacher"}. The automatic score does not include them yet.</p> : null}
         <ul className="chips">{play.snapshot.units.map((unit) => <li key={unit} className="chip">{unitLabel(unit)}</li>)}</ul>
       </section>
 

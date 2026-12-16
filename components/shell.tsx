@@ -36,7 +36,7 @@ const TEACHER = [
   ["/practice", "Practice"],
 ];
 
-export function Shell({ user, children }: { user: SessionUser | null; children: React.ReactNode }) {
+export function Shell({ user, solo = false, children }: { user: SessionUser | null; solo?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const router = useRouter();
@@ -74,7 +74,7 @@ export function Shell({ user, children }: { user: SessionUser | null; children: 
         <div className="nav-foot">
           {user ? (
             <>
-              <p>{user.name}<br /><span className="muted">{user.role === "teacher" ? "Teacher" : "Student"}</span></p>
+              <p>{user.name}<br /><span className="muted">{user.role === "teacher" ? "Teacher" : solo ? "On my own" : "Student"}</span></p>
               <button type="button" className="linkish" onClick={logout}>Log out</button>
             </>
           ) : (

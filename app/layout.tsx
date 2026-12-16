@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Shell } from "@/components/shell";
 import { ServiceWorker } from "@/components/sw";
 import { getCurrentUser } from "@/lib/auth";
+import { isStudyingSolo } from "@/lib/store";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -29,13 +30,14 @@ const themeBoot = `try{var t=localStorage.getItem("ripped-theme");if(t==="light"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
+  const solo = user ? await isStudyingSolo(user) : false;
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
         <Script id="theme-boot" strategy="beforeInteractive">
           {themeBoot}
         </Script>
-        <Shell user={user}>{children}</Shell>
+        <Shell user={user} solo={solo}>{children}</Shell>
         <ServiceWorker />
       </body>
     </html>
