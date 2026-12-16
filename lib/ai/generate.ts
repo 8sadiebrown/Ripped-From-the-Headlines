@@ -6,8 +6,11 @@ export function geminiKey(): string | null {
   return key ? key : null;
 }
 
+export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
+
 export function geminiModel(): string {
-  return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash-lite";
+  return process.env.GEMINI_MODEL?.trim() || GEMINI_DEFAULT_MODEL;
 }
 
 const MICRO_LIST = MICRO_UNITS.join(", ");
@@ -30,6 +33,7 @@ On a market diagram the curves are demand and supply. On competition the draggab
 shifts is an array of {curve, direction} with direction "left" or "right".
 floor, ceiling, and quota are "binding", "nonbinding", or null, and only on a market diagram.
 tax is "present" or null, and only on a market diagram. Use it for a per-unit tax or a tariff wedge.
+The graph object has: prompt (what the student should show on the diagram), explanation (the correct diagram in words), graphType, shifts, floor, ceiling, quota, tax, and markEquilibrium. prompt and explanation are required.
 markEquilibrium is true. The student marks E1 at the original intersection and, after a shift or a wedge, E2 at the new intersection.
 Do not assign a production possibilities frontier, AD/AS, a money market, loanable funds, or a Phillips curve.`
       : `This edition is MACRO. Set focus to "macro". Use only these units: ${MACRO_LIST}.
@@ -62,7 +66,7 @@ Return a JSON object with exactly these fields:
 - factsUsed: at least two short exact quotes from the article that the summary relies on
 - comprehension: 2 or 3 objects {prompt, modelAnswer} checking that the student read the story
 - analysis: 3 to 5 objects {prompt, modelAnswer, rubric} where rubric is an array of at least 2 criteria
-- graph: the graph object described above, or null when focus is macro
+- graph: the graph object described above (with prompt and explanation), or null when focus is macro
 - multipleChoice: 3 to 5 objects {prompt, choices, correctIndex, explanation}. choices has exactly 4 strings. correctIndex is 0, 1, 2, or 3.
 
 Do not put any number in the headline, summary, prompts, choices, explanations, or model answers unless that same number appears in the article.
@@ -70,60 +74,142 @@ Do not copy a whole paragraph from the article into the summary.
 ${errors?.length ? `\nThe previous draft was rejected:\n- ${errors.join("\n- ")}\nFix those problems. If you cannot stay faithful to the article, set onTopic to false.` : ""}`;
 }
 
-function extractJson(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  return JSON.parse(trimmed);
+/** Models to try in order: the GEMINI_MODEL override (or the default), then the fallback if it differs. */
+export function geminiModelChain(): string[] {
+  const primary = geminiModel();
+  return primary === GEMINI_FALLBACK_MODEL ? [primary] : [primary, GEMINI_FALLBACK_MODEL];
 }
 
-async function callModel(prompt: string): Promise<string> {
-  const key = geminiKey();
-  if (!key) throw new Error("GEMINI_API_KEY is not set");
-  const model = geminiModel();
+export class GeminiCallError extends Error {}
+
+const MODEL_TIMEOUT_MS = 25_000;
+
+type GeminiPayload = {
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+  error?: { message?: string };
+};
+
+async function callGeminiModel(
+  model: string,
+  key: string,
+  prompt: string,
+  generationConfig: Record<string, unknown>,
+): Promise<string> {
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
+        generationConfig,
       }),
     },
   );
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    error?: { message?: string };
-  };
+  const payload = (await response.json().catch(() => ({}))) as GeminiPayload;
   if (!response.ok) {
-    throw new Error(payload.error?.message || `Gemini request failed (${response.status})`);
+    throw new GeminiCallError(payload.error?.message || `Gemini request failed (${response.status})`);
   }
   const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n").trim();
-  if (!text) throw new Error("Gemini returned an empty assignment.");
+  if (!text) throw new GeminiCallError("Gemini returned an empty response.");
   return text;
 }
+
+/** Calls Gemini with the chosen model, and falls back to gemini-3.1-flash-lite if that call errors. */
+export async function callGemini(prompt: string, generationConfig: Record<string, unknown>): Promise<string> {
+  const key = geminiKey();
+  if (!key) throw new Error("GEMINI_API_KEY is not set");
+  let lastError: unknown = null;
+  for (const model of geminiModelChain()) {
+    try {
+      return await callGeminiModel(model, key, prompt, generationConfig);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new GeminiCallError("Gemini request failed.");
+}
+
+async function callModel(prompt: string): Promise<string> {
+  return callGemini(prompt, {
+    temperature: 0.3,
+    responseMimeType: "application/json",
+  });
+}
+
+/** Pulls a JSON object out of a model reply: code fences, leading prose, trailing commas. */
+export function extractJson(text: string): unknown {
+  let body = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  try {
+    return JSON.parse(body);
+  } catch {
+    // fall through to repair
+  }
+  const first = body.indexOf("{");
+  const last = body.lastIndexOf("}");
+  if (first >= 0 && last > first) body = body.slice(first, last + 1);
+  const noTrailingCommas = body.replace(/,\s*([}\]])/g, "$1");
+  return JSON.parse(noTrailingCommas);
+}
+
+async function repairJson(broken: string): Promise<unknown> {
+  const fixed = await callGemini(
+    `The text below was meant to be one JSON object but does not parse. Return the same content as strictly valid JSON, with no commentary and no code fences.\n\n${broken.slice(0, 20000)}`,
+    { temperature: 0, responseMimeType: "application/json" },
+  );
+  return extractJson(fixed);
+}
+
+export type GenerateOutcome =
+  | { ok: true; value: BuiltAssignment }
+  | { ok: false; reason: string; offTopic: boolean; transient: boolean };
 
 export async function generateAssignmentFromArticle(
   article: { title: string; source: string; text: string },
   focus: CourseFocus,
-): Promise<{ ok: true; value: BuiltAssignment } | { ok: false; reason: string; offTopic: boolean }> {
+): Promise<GenerateOutcome> {
   let errors: string[] | undefined;
+  let transient = false;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let rawText = "";
     try {
       rawText = await callModel(promptFor(article, focus, errors));
-      const parsed = extractJson(rawText);
+    } catch (error) {
+      // Every model in the chain failed: a service problem, not a problem with this story.
+      const message = error instanceof Error ? error.message : "Gemini request failed.";
+      return { ok: false, reason: message, offTopic: false, transient: true };
+    }
+    let parsed: unknown;
+    try {
+      parsed = extractJson(rawText);
+    } catch {
+      try {
+        parsed = await repairJson(rawText);
+      } catch (error) {
+        errors = [error instanceof Error ? `The reply was not valid JSON: ${error.message}` : "The reply was not valid JSON."];
+        transient = error instanceof GeminiCallError;
+        continue;
+      }
+    }
+    try {
       const validated = validateModelOutput(parsed, article.text);
       if (validated.ok && validated.value.focus !== focus) {
         errors = [`focus must be ${focus}.`];
         continue;
       }
       if (validated.ok) return { ok: true, value: validated.value };
-      if (validated.offTopic) return { ok: false, reason: "Story is off topic for intro economics.", offTopic: true };
+      if (validated.offTopic) return { ok: false, reason: "Story is off topic for intro economics.", offTopic: true, transient: false };
       errors = validated.errors;
+      transient = false;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not read the model response.";
-      errors = [message];
+      errors = [error instanceof Error ? error.message : "Could not read the model response."];
     }
   }
-  return { ok: false, reason: errors?.join(" ") || "The draft did not match the assignment schema.", offTopic: false };
+  return {
+    ok: false,
+    reason: errors?.join(" ") || "The draft did not match the assignment schema.",
+    offTopic: false,
+    transient,
+  };
 }

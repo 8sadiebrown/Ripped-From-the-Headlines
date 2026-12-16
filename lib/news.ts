@@ -29,6 +29,8 @@ const FEEDS: Array<{ source: string; url: string }> = [
 ];
 
 const UA = "Mozilla/5.0 (compatible; RippedFromTheHeadlines/1.0; classroom)";
+/** BLS blocks generic browser user agents but accepts one that names the app and its site. */
+const BLS_UA = "RippedFromTheHeadlines/1.0 (+https://ripped-from-the-headlines.vercel.app)";
 
 const MICRO_KEYWORDS: Array<[RegExp, number]> = [
   [/tariff|quota|subsid/i, 5],
@@ -110,7 +112,7 @@ export function htmlToText(html: string): string {
   return decodeEntities(region).slice(0, 8000);
 }
 
-async function fetchText(url: string, timeoutMs = 8000): Promise<{ ok: boolean; status: number; text: string }> {
+async function fetchText(url: string, timeoutMs = 8000, userAgent = UA): Promise<{ ok: boolean; status: number; text: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -118,7 +120,7 @@ async function fetchText(url: string, timeoutMs = 8000): Promise<{ ok: boolean; 
       signal: controller.signal,
       redirect: "follow",
       headers: {
-        "user-agent": UA,
+        "user-agent": userAgent,
         accept: "text/html,application/rss+xml,application/xml,text/xml,*/*",
       },
     });
@@ -198,8 +200,10 @@ export async function fetchEconomicsNews(): Promise<{ items: NewsItem[]; notes: 
   const notes: string[] = [];
   const batches = await Promise.all(
     FEEDS.map(async (feed) => {
-      const result = await fetchText(feed.url, 9000);
+      const result = await fetchText(feed.url, 9000, feed.source === "BLS" ? BLS_UA : UA);
       if (!result.ok || !result.text.includes("<")) {
+        // BLS is optional: if it still refuses, carry on with the other feeds without a note.
+        if (feed.source === "BLS") return [];
         notes.push(`${feed.source} feed unavailable (${result.status || "timeout"}).`);
         return [];
       }
@@ -214,7 +218,12 @@ export async function fetchEconomicsNews(): Promise<{ items: NewsItem[]; notes: 
     if (!existing || item.score > existing.score) byUrl.set(key, item);
   }
   const items = [...byUrl.values()].sort((a, b) => b.score - a.score).slice(0, 40);
-  const toRead = items.filter((item) => !item.url.includes("news.google.com")).slice(0, 6);
+  // Read the article pages of the freshest stories first, so recent stories have enough text to teach from.
+  const age = (item: NewsItem) => (item.publishedAt ? Date.parse(item.publishedAt) || 0 : 0);
+  const toRead = items
+    .filter((item) => !item.url.includes("news.google.com"))
+    .sort((a, b) => age(b) - age(a))
+    .slice(0, 14);
   await mapPool(toRead, 3, async (item) => {
     const page = await fetchText(item.url, 8000);
     if (!page.ok) return;

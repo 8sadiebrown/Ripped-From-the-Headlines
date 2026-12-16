@@ -494,16 +494,16 @@ function mapArticle(row: SqlRow): ArticleRow {
   };
 }
 
-export async function articlesForGeneration(recentSince: string, limit = 12): Promise<ArticleRow[]> {
+export async function articlesForGeneration(limit = 60): Promise<ArticleRow[]> {
   await ready();
   const result = await db().execute({
     sql: `SELECT * FROM articles
           WHERE teaching_score >= 2 AND length(body) >= 450
             AND id NOT IN (SELECT article_id FROM assignments WHERE article_id IS NOT NULL)
             AND id NOT IN (SELECT article_id FROM skipped_articles)
-          ORDER BY CASE WHEN fetched_on >= ? THEN 0 ELSE 1 END, teaching_score DESC, length(body) DESC
+          ORDER BY COALESCE(published_at, fetched_on) DESC, teaching_score DESC, length(body) DESC
           LIMIT ?`,
-    args: [recentSince, limit],
+    args: [limit],
   });
   return result.rows.map((row) => mapArticle(row as SqlRow));
 }

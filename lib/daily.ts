@@ -1,4 +1,5 @@
 import { addDays, todayISO } from "./dates";
+import { articleFocus, rankCandidates } from "./freshness";
 import { generateAssignmentFromArticle, geminiKey } from "./ai/generate";
 import { articleText, fetchEconomicsNews, storyFocus } from "./news";
 import { SEEDS } from "./seed-data";
@@ -23,6 +24,8 @@ import {
 import { assignmentFocus, preferMicro, type CourseFocus } from "./units";
 
 export const GENERATION_LIMIT = 3;
+/** How many stored stories Generate more tries inside one request before giving up. */
+export const GENERATE_MORE_TRIES = 4;
 
 function pickSeed(day: string) {
   const stamp = Math.abs(Number(day.replaceAll("-", "")));
@@ -37,9 +40,21 @@ async function nextFocus(): Promise<CourseFocus> {
   return preferMicro(recent.length) ? "micro" : "macro";
 }
 
-async function chooseArticle(since: string, focus: CourseFocus): Promise<ArticleRow | null> {
-  const articles = await articlesForGeneration(since, 12);
-  return articles.find((article) => storyFocus(`${article.title}\n${article.body}`) === focus) ?? articles[0] ?? null;
+/** Candidate stories, freshest first (last 48h when any qualify, never older than about 3 days). */
+async function candidateArticles(focus: CourseFocus | null): Promise<ArticleRow[]> {
+  const articles = await articlesForGeneration(60);
+  return rankCandidates(articles, focus);
+}
+
+/**
+ * Generate more leans micro (about 7 in 10 sets, the ones with a graph).
+ * When today's featured edition is macro, it always asks for micro.
+ */
+async function generateMoreFocus(day: string): Promise<CourseFocus> {
+  const today = await getDaily(day);
+  if (today && !today.isSeed && today.units.length > 0 && assignmentFocus(today.units) === "macro") return "micro";
+  const extras = (await listRecentAssignments(40)).filter((item) => item.kind === "extra" && !item.isSeed).length;
+  return preferMicro(extras) ? "micro" : "macro";
 }
 
 async function copySeed(options: {
@@ -110,12 +125,11 @@ export async function runDailyJob(): Promise<Record<string, unknown>> {
       day,
     };
   }
-  const since = addDays(day, -3);
   const focus = await nextFocus();
   const tried: string[] = [];
-  for (let i = 0; i < 3; i += 1) {
-    const article = await chooseArticle(since, focus);
-    if (!article) break;
+  const candidates = await candidateArticles(focus);
+  for (let i = 0; i < Math.min(3, candidates.length); i += 1) {
+    const article = candidates[i];
     tried.push(article.title);
     const generated = await generateAssignmentFromArticle(
       {
@@ -126,7 +140,7 @@ export async function runDailyJob(): Promise<Record<string, unknown>> {
       storyFocus(`${article.title}\n${article.body}`),
     );
     if (!generated.ok) {
-      await skipArticle(article.id, generated.reason);
+      if (!generated.transient) await skipArticle(article.id, generated.reason);
       continue;
     }
     if (existing?.isSeed) {
@@ -225,51 +239,60 @@ export async function generateMore(userId: string): Promise<GenerateMoreResult> 
       message: `You have used today's ${GENERATION_LIMIT} new generations. Sets that were already created are still available.`,
     };
   }
-  const focus = await nextFocus();
-  const article = await chooseArticle(addDays(day, -3), focus);
-  if (!article) {
+  const focus = await generateMoreFocus(day);
+  const pool = await candidateArticles(focus);
+  // Ask for the wanted focus first; only if no such story works, allow the other focus.
+  const preferred = pool.filter((article) => articleFocus(article) === focus);
+  const others = pool.filter((article) => articleFocus(article) !== focus);
+  const queue = [...preferred, ...(focus === "micro" ? [] : others)].slice(0, GENERATE_MORE_TRIES);
+  if (queue.length === 0) {
     return {
       ok: false,
       remaining: GENERATION_LIMIT - used,
       message: "No extra story with enough text is waiting. The morning fetch stores articles before a new set can be written.",
     };
   }
-  await logGeneration(userId, day, "assignment");
-  const generated = await generateAssignmentFromArticle(
-    {
-      title: article.title,
-      source: article.source,
-      text: articleText(article),
-    },
-    storyFocus(`${article.title}\n${article.body}`),
-  );
-  if (!generated.ok) {
-    await skipArticle(article.id, generated.reason);
-    return {
-      ok: false,
-      remaining: GENERATION_LIMIT - used - 1,
-      message: generated.offTopic
-        ? "That story was not a fit for the course. Try again if you still have a generation left."
-        : "The draft did not pass the fact check. Nothing new was saved.",
-    };
+  for (const article of queue) {
+    const articleKind = articleFocus(article);
+    const generated = await generateAssignmentFromArticle(
+      {
+        title: article.title,
+        source: article.source,
+        text: articleText(article),
+      },
+      focus === "micro" ? "micro" : articleKind,
+    );
+    if (!generated.ok) {
+      // A failed draft does not use up one of today's generations.
+      if (!generated.transient) await skipArticle(article.id, generated.reason);
+      continue;
+    }
+    if (focus === "micro" && generated.value.focus !== "micro") continue;
+    const id = crypto.randomUUID();
+    await insertAssignment({
+      id,
+      articleId: article.id,
+      originId: null,
+      kind: "extra",
+      publishedOn: null,
+      headline: generated.value.headline,
+      sourceName: article.source,
+      sourceUrl: article.url,
+      summary: generated.value.summary,
+      units: generated.value.units,
+      questions: generated.value.questions,
+      isSeed: false,
+      createdBy: userId,
+    });
+    // Only a saved set counts toward the daily limit.
+    await logGeneration(userId, day, "assignment");
+    return { ok: true, assignmentId: id, cached: false, sample: false, remaining: GENERATION_LIMIT - used - 1 };
   }
-  const id = crypto.randomUUID();
-  await insertAssignment({
-    id,
-    articleId: article.id,
-    originId: null,
-    kind: "extra",
-    publishedOn: null,
-    headline: generated.value.headline,
-    sourceName: article.source,
-    sourceUrl: article.url,
-    summary: generated.value.summary,
-    units: generated.value.units,
-    questions: generated.value.questions,
-    isSeed: false,
-    createdBy: userId,
-  });
-  return { ok: true, assignmentId: id, cached: false, sample: false, remaining: GENERATION_LIMIT - used - 1 };
+  return {
+    ok: false,
+    remaining: GENERATION_LIMIT - used,
+    message: "No story made a good set this time. Nothing new was saved, and this try did not count. Try again in a bit.",
+  };
 }
 
 async function remainingFor(userId: string, day: string): Promise<number | null> {

@@ -11,7 +11,7 @@ Each morning a scheduled job calls `GET` or `POST /api/cron/daily` with `Authori
 1. Reads public RSS feeds (NPR business and economy, CNBC economy, Federal Reserve press, BLS, BBC business, plus Google News queries that surface Reuters and AP).
 2. Keeps the items that look like intro economics and stores them.
 3. Picks a story with enough text, aiming for about 70 percent micro editions and 30 percent macro.
-4. Asks Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash-lite`) for one assignment.
+4. Asks Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite (falls back to gemini-3.1-flash-lite)`) for one assignment.
 5. Checks the JSON against a strict schema. Summaries and headlines may not contain a number that is not in the article. Off-topic stories are skipped. The next story is tried.
 6. Publishes that assignment as the day's headline. Calling the route again the same day does not replace a live edition.
 
@@ -41,7 +41,7 @@ Open http://localhost:3000. Create a teacher account, create a class, and copy t
 | Variable | Purpose |
 | --- | --- |
 | `GEMINI_API_KEY` | Optional. Without it, sample editions are used. |
-| `GEMINI_MODEL` | Default `gemini-2.5-flash-lite`. |
+| `GEMINI_MODEL` | Default `gemini-3.5-flash-lite (falls back to gemini-3.1-flash-lite)`. |
 | `DATABASE_URL` | `file:./data/ripped.db` or a Turso `libsql://` URL. |
 | `DATABASE_AUTH_TOKEN` | Turso token. Leave empty for a local file. |
 | `AUTH_SECRET` | Signs the session cookie. Required in production. Dev uses a built-in fallback. |
