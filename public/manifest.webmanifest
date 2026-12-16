@@ -1,0 +1,14 @@
+{
+  "name": "Ripped From the Headlines",
+  "short_name": "Ripped",
+  "description": "A daily intro economics assignment ripped from the news.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f0e6",
+  "theme_color": "#1c1915",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
