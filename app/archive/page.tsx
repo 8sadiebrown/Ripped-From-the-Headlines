@@ -41,7 +41,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             const className = [cell.inMonth ? "" : "out", edition ? "has" : "", done.has(cell.iso) ? "done" : "", cell.iso === today ? "today" : ""].filter(Boolean).join(" ");
             if (!edition || !cell.inMonth) return <span className={`cell ${className}`} key={cell.iso}>{Number(cell.iso.slice(-2))}</span>;
             const finishedPlay = scoreByDay.get(cell.iso);
-            const href = finishedPlay ? `/results/${finishedPlay.id}` : `/play/${edition.id}?mode=official`;
+            const href = finishedPlay ? `/results/${finishedPlay.id}` : `/play/${edition.id}?mode=official&day=${cell.iso}`;
             return <Link key={cell.iso} className={className} href={href} aria-label={`${formatDay(cell.iso)}${done.has(cell.iso) ? ", finished" : ""}`}>{Number(cell.iso.slice(-2))}</Link>;
           })}
         </div>
@@ -54,7 +54,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
           const finished = done.has(day);
           return (
             <li key={edition.id}>
-              <Link className="card" href={finished && play ? `/results/${play.id}` : `/play/${edition.id}?mode=${finished ? "redo" : "official"}`}>
+              <Link className="card" href={finished && play ? `/results/${play.id}` : `/play/${edition.id}?mode=${finished ? "redo" : "official"}&day=${day}`}>
                 <div className="spread">
                   <strong>{formatShortDay(day)}</strong>
                   <span className="muted">{finished ? `Finished · ${play ? `${play.autoScore}/${play.autoMax}` : ""}` : day > today ? "" : day === today ? "Today" : "Not played"}</span>

@@ -20,11 +20,18 @@ export default async function UnitPracticePage({ params }: { params: Promise<{ u
   const archive = (await questionsFromArchive(unit)).map((item) => ({
     key: `archive:${item.assignmentId}:${item.question.id}`,
     question: toPublicQuestion(item.question),
+    story: {
+      headline: item.story.headline,
+      summary: item.story.summary,
+      sourceName: item.story.sourceName,
+      sourceUrl: item.story.sourceUrl,
+      dateLabel: "From the news",
+    },
   }));
   const graphs = [...bank, ...archive].filter((item) => item.question.kind === "graph");
   const rest = [...bank, ...archive].filter((item) => item.question.kind !== "graph");
   return (
-    <div className="narrow stack">
+    <div className="stack">
       <header>
         <p className="kicker">Practice</p>
         <h1>{unitLabel(unit)}</h1>

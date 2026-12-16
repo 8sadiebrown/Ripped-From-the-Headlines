@@ -132,7 +132,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ playId
         <Link className="btn" href="/today">Today</Link>
         <Link className="btn" href="/archive">Archive</Link>
         <Link className="btn" href="/practice">Practice</Link>
-        {play.mode === "official" ? <Link className="btn" href={`/play/${play.assignmentId}?mode=redo`}>Redo for practice</Link> : null}
+        {play.mode === "official" ? <Link className="btn" href={play.day ? `/play/${play.assignmentId}?mode=redo&day=${play.day}` : `/play/${play.assignmentId}?mode=redo`}>Redo for practice</Link> : null}
       </div>
     </div>
   );

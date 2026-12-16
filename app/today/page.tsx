@@ -51,13 +51,13 @@ export default async function TodayPage() {
             <p className="muted">{play.teacherScore != null ? "Teacher grade, the one that counts." : `Automatic score. ${play.snapshot.questions.filter((question) => question.kind === "short").length} short answers are ${solo ? "saved to your progress" : "with your teacher"}.`}</p>
             <div className="row">
               <Link className="btn primary" href={`/results/${play.id}`}>See results</Link>
-              <Link className="btn" href={`/play/${assignment.id}?mode=redo`}>Redo for practice</Link>
+              <Link className="btn" href={`/play/${assignment.id}?mode=redo&day=${day}`}>Redo for practice</Link>
             </div>
           </>
         ) : (
           <>
             <p>{assignment.summary}</p>
-            <Link className="btn primary" href={`/play/${assignment.id}?mode=official`}>Start today&apos;s headline</Link>
+            <Link className="btn primary" href={`/play/${assignment.id}?mode=official&day=${day}`}>Start today&apos;s headline</Link>
           </>
         )}
       </article>

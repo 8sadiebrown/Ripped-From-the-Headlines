@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { StoryHeader, StorySide, type StoryInfo } from "@/components/story-panel";
 import { GraphBoard } from "@/components/graph-board";
 import { emptyAnswer, type GraphAnswer, type PublicGraph } from "@/lib/graph/model";
 import type { GradeResult } from "@/lib/graph/grade";
 import type { PublicQuestion } from "@/lib/questions";
 
-type Item = { key: string; question: PublicQuestion };
+type Item = { key: string; question: PublicQuestion; story?: StoryInfo };
 
 export function PracticePlayer({ unit, items }: { unit: string; items: Item[] }) {
   const [index, setIndex] = useState(0);
@@ -79,8 +80,19 @@ export function PracticePlayer({ unit, items }: { unit: string; items: Item[] })
   }
 
   const question = item.question;
+  const story = item.story;
+  const checkDisabled = pending || (question.kind === "mcq" && selected == null) || (question.kind === "graph" && (
+    (question.graph.marks.includes("e1") && !graph.e1) ||
+    (question.graph.marks.includes("e2") && !graph.e2) ||
+    (question.graph.tools.includes("floor") && graph.floor == null) ||
+    (question.graph.tools.includes("ceiling") && graph.ceiling == null) ||
+    (question.graph.tools.includes("quota") && graph.quota == null) ||
+    (question.graph.tools.includes("tax") && graph.tax == null)
+  ));
   return (
-    <section className="stack">
+    <div className={story ? "play-layout with-side" : "play-layout"}>
+    <section className="stack narrow play-main">
+      {story ? <StoryHeader story={story} /> : null}
       <p className="stepper"><span>Question {index + 1} of {items.length}</span><span>{correctCount} correct so far</span></p>
       <article className="card stack">
         {question.kind === "mcq" ? (
@@ -120,9 +132,11 @@ export function PracticePlayer({ unit, items }: { unit: string; items: Item[] })
           </div>
         ) : null}
         <div className="row">
-          {feedback ? <button type="button" className="btn primary" onClick={next}>Next</button> : <button type="button" className="btn primary" onClick={submit} disabled={pending}>{pending ? "Checking…" : "Check"}</button>}
+          {feedback ? <button type="button" className="btn primary" onClick={next}>Next</button> : <button type="button" className="btn primary" onClick={submit} disabled={checkDisabled}>{pending ? "Checking…" : "Check"}</button>}
         </div>
       </article>
     </section>
+    {story ? <StorySide story={story} /> : null}
+    </div>
   );
 }

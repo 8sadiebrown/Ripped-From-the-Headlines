@@ -761,16 +761,32 @@ export async function masteryFor(userId: string): Promise<Mastery[]> {
   return [...buckets.values()];
 }
 
-export async function questionsFromArchive(unit: string, limit = 6): Promise<Array<{ assignmentId: string; question: StoredQuestion }>> {
+export type ArchiveQuestion = {
+  assignmentId: string;
+  question: StoredQuestion;
+  story: { headline: string; summary: string; sourceName: string; sourceUrl: string; publishedOn: string | null };
+};
+
+export async function questionsFromArchive(unit: string, limit = 6): Promise<ArchiveQuestion[]> {
   const dailies = await listDailies();
   const extras = await db().execute("SELECT * FROM assignments WHERE kind = 'extra' ORDER BY created_at DESC LIMIT 20");
   const all = [...dailies, ...extras.rows.map((row) => mapAssignment(row as SqlRow))];
-  const found: Array<{ assignmentId: string; question: StoredQuestion }> = [];
+  const found: ArchiveQuestion[] = [];
   for (const assignment of all) {
     if (!assignment.units.includes(unit)) continue;
     for (const question of assignment.questions) {
       if (question.kind === "short") continue;
-      found.push({ assignmentId: assignment.id, question });
+      found.push({
+        assignmentId: assignment.id,
+        question,
+        story: {
+          headline: assignment.headline,
+          summary: assignment.summary,
+          sourceName: assignment.sourceName,
+          sourceUrl: assignment.sourceUrl,
+          publishedOn: assignment.publishedOn,
+        },
+      });
       if (found.length >= limit) return found;
     }
   }
