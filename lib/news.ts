@@ -212,18 +212,19 @@ export async function fetchEconomicsNews(): Promise<{ items: NewsItem[]; notes: 
   );
   const byUrl = new Map<string, NewsItem>();
   for (const item of batches.flat()) {
-    if (item.score < 2) continue;
     const key = item.url.split("?")[0];
     const existing = byUrl.get(key);
     if (!existing || item.score > existing.score) byUrl.set(key, item);
   }
-  const items = [...byUrl.values()].sort((a, b) => b.score - a.score).slice(0, 40);
-  // Read the article pages of the freshest stories first, so recent stories have enough text to teach from.
+  const items = [...byUrl.values()];
+  // Read the article pages of the freshest recent stories, whatever their feed summary scored:
+  // the article text often shows the economics angle (many micro stories score 0 from the summary alone).
   const age = (item: NewsItem) => (item.publishedAt ? Date.parse(item.publishedAt) || 0 : 0);
+  const recentCutoff = Date.now() - 80 * 3_600_000;
   const toRead = items
-    .filter((item) => !item.url.includes("news.google.com"))
+    .filter((item) => !item.url.includes("news.google.com") && age(item) >= recentCutoff)
     .sort((a, b) => age(b) - age(a))
-    .slice(0, 14);
+    .slice(0, 60);
   await mapPool(toRead, 3, async (item) => {
     const page = await fetchText(item.url, 8000);
     if (!page.ok) return;
@@ -233,7 +234,19 @@ export async function fetchEconomicsNews(): Promise<{ items: NewsItem[]; notes: 
       item.score = Math.max(item.score, teachingScore(`${item.title} ${text.slice(0, 1500)}`));
     }
   });
-  return { items, notes };
+  // Fresh stories with enough text come first, so a cap never drops them for older, higher-scoring ones.
+  const freshCutoff = Date.now() - 72 * 3_600_000;
+  const priority = (item: NewsItem) => (age(item) >= freshCutoff && item.body.length >= 450 ? 1 : 0);
+  const kept = items
+    .filter((item) => item.score >= 2)
+    .sort(
+      (a, b) =>
+        priority(b) - priority(a) ||
+        (priority(a) ? age(b) - age(a) : 0) ||
+        b.score - a.score,
+    )
+    .slice(0, 60);
+  return { items: kept, notes };
 }
 
 export function articleText(item: Pick<NewsItem, "title" | "description" | "body">): string {
