@@ -264,7 +264,9 @@ export async function generateMore(userId: string): Promise<GenerateMoreResult> 
     );
     if (!generated.ok) {
       // A failed draft does not use up one of today's generations.
-      if (!generated.transient) await skipArticle(article.id, generated.reason);
+      // Only an off-topic verdict retires the story. Fact-check and JSON failures vary from draft to draft,
+      // so the story stays available for the next try.
+      if (!generated.transient && generated.offTopic) await skipArticle(article.id, generated.reason);
       continue;
     }
     if (focus === "micro" && generated.value.focus !== "micro") continue;
