@@ -4,10 +4,18 @@ import type { UnitId } from "./units";
 
 export type BankItem = { unit: UnitId; question: StoredQuestion };
 
-function mcq(unit: UnitId, id: string, prompt: string, choices: [string, string, string, string], correctIndex: number, explanation: string): BankItem {
+function mcq(
+  unit: UnitId,
+  id: string,
+  prompt: string,
+  choices: [string, string, string, string],
+  correctIndex: number,
+  explanation: string,
+  choiceExplanations?: [string, string, string, string],
+): BankItem {
   return {
     unit,
-    question: { id, kind: "mcq", prompt, choices, correctIndex, explanation, points: 1 },
+    question: { id, kind: "mcq", prompt, choices, correctIndex, explanation, points: 1, ...(choiceExplanations ? { choiceExplanations } : {}) },
   };
 }
 
@@ -64,8 +72,49 @@ export const PRACTICE_BANK: BankItem[] = [
   mcq("fiscal-policy", "fp3", "The balanced-budget multiplier says that raising spending and taxes by the same amount", ["still raises output, because the spending hits demand in full and the tax does not", "leaves output unchanged", "is monetary policy", "creates a shortage"], 0, "Government spending adds a dollar of demand per dollar spent. A tax takes a dollar of income, and households cut spending by less than that dollar if they also cut saving."),
 ];
 
+
+// Per-option explanations shown after Check, so practice matches the assignment feedback.
+const PRACTICE_CHOICE_NOTES: Record<string, [string, string, string, string]> = {
+  "sd1": ["Correct: the good's own price moves buyers along the demand curve, changing the quantity demanded at one point.", "Demand is the whole curve. It shifts only with outside levers such as income or tastes, not with the good's own price.", "The good's own price is not a demand shifter. A lever is something outside the curve, like income or the price of a related good.", "A price change also moves sellers along the supply curve, changing quantity supplied, so it affects more than quantity supply only."],
+  "sd2": ["Correct: these outside levers move the whole demand curve to a new position.", "This good's own price changes the quantity demanded along the curve; it does not shift demand.", "Moving from E1 to another point on the same curve is a movement along demand, not a shift of it.", "Quantity supply describes sellers at one price. It is not a lever that moves the demand curve."],
+  "sd3": ["Correct: equilibrium is where the quantity buyers want equals the quantity sellers offer, so the market clears.", "A binding ceiling is a legal maximum below equilibrium; it is not what defines equilibrium.", "Elasticity measures responsiveness to price. It does not define where the market clears.", "Marginal cost sits above or below price depending on output and market structure; it does not define market equilibrium."],
+  "cf1": ["Correct: a ceiling is a legal maximum, and it only changes the market when it is set below equilibrium.", "A legal minimum price is a price floor, the opposite of a ceiling.", "A legal maximum quantity is a quota, which limits quantity rather than price.", "A ceiling is a price rule, not a demand shifter; the demand curve itself does not move."],
+  "cf2": ["Correct: above equilibrium a binding floor makes sellers offer more than buyers want, so there is a surplus.", "A shortage happens under a binding price ceiling, which is set below equilibrium.", "A floor is a price rule. It does not move the demand curve.", "A binding floor keeps price above equilibrium, so quantity supplied and quantity demanded are not equal."],
+  "cf3": ["Correct: a quota caps how much producers may supply.", "A legal minimum price is a price floor, which limits price rather than quantity.", "A tax wedge is a gap between the price buyers pay and the price sellers receive, not a legal limit on quantity.", "A quota restricts quantity by law; it does not move the supply curve itself."],
+  "el1": ["Correct: elasticity is the percent change in quantity divided by the percent change in price, and the course uses the absolute value.", "Slope depends on the units of price and quantity, so it is not the same as elasticity.", "Elasticity can be below, equal to, or above 1; it is not always greater than 1.", "A shift of demand is a change of the whole curve. Elasticity describes movement along a given curve."],
+  "el2": ["Correct: at $8, Q is 4, so (P/Q)·|ΔQ/ΔP| = (8/4)·2 = 4.", "2 is the absolute value of the slope ΔQ/ΔP. Elasticity also multiplies by P/Q.", "0.5 is (Q/P)·|ΔQ/ΔP|, the formula turned upside down.", "20 is the intercept of the demand equation, not the elasticity."],
+  "el3": ["Correct: a negative cross-price elasticity means a higher price of one good lowers demand for the other, which is how complements behave.", "Substitutes have a positive cross-price elasticity, because a higher price of one raises demand for the other.", "Inferior describes a good whose demand falls when income rises, which is about income elasticity.", "Perfectly elastic describes a flat demand curve for a good's own price, not a relationship between two goods."],
+  "pc1": ["Correct: with many firms selling an identical product, each firm must accept the market price and faces a horizontal demand curve.", "A demand curve tangent to ATC is the long-run outcome in monopolistic competition, not the competitive firm's demand.", "MR below demand is true for a monopolist or a monopolistically competitive firm facing a downward-sloping demand curve.", "In the long run, entry drives economic profit in perfect competition to zero."],
+  "pc2": ["Correct: profit is maximized at the quantity where marginal revenue equals marginal cost.", "Average fixed cost falls as output rises and does not determine the profit-maximizing quantity.", "Where demand crosses ATC helps read profit, but the output choice is set by MR = MC.", "Quantity demand equaling a quota is about a legal quantity limit, not a competitive firm's output choice."],
+  "pc3": ["Correct: if price cannot cover average variable cost, producing adds more loss than shutting down.", "Between AVC and ATC the firm covers its variable costs, so it keeps producing in the short run even with a loss.", "Zero economic profit means the firm earns a normal return and keeps operating.", "Fixed costs are paid whether or not the firm produces, so they do not decide the shutdown point."],
+  "mo1": ["Correct: a monopolist picks quantity where MR = MC, then charges the price buyers will pay for that quantity, read off demand.", "P = MC is the competitive outcome. A monopolist's price is above MR, and therefore above MC.", "MR is horizontal only for a price-taking competitive firm.", "Minimizing ATC is about efficient scale, not the profit-maximizing choice."],
+  "mo2": ["Correct: when ATC keeps falling over the range of demand, one firm can supply the market more cheaply than several.", "Many identical firms is the opposite of monopoly; it describes competition.", "A horizontal demand curve belongs to a price-taking firm, not a monopolist.", "A monopoly exists because of a barrier to entry, such as scale economies or exclusive control."],
+  "mo3": ["Correct: profit per unit is price minus ATC, and multiplying by Q* gives total economic profit.", "The area under demand is what buyers would pay in total, not the firm's profit.", "MR minus demand is not a profit measure; profit compares price with average total cost.", "MR = MC finds the best quantity, but profit there can be positive, zero, or negative depending on ATC."],
+  "mx1": ["Correct: monopolistic competition combines many firms with differentiated products, giving each firm some price-setting power.", "One firm is a monopoly; monopolistic competition has many firms.", "Identical products would remove the brand barrier and push the market toward perfect competition.", "A quota is a legal limit on quantity, not a feature of this market structure."],
+  "mx2": ["Correct: new firms enter while profit is positive, shifting each firm's demand left until it is tangent to LRATC and profit is zero.", "P = MC is the competitive outcome; in monopolistic competition price stays above marginal cost.", "The Herfindahl index measures concentration; zero is not a meaningful entry condition.", "Shutdown is a short-run decision based on variable costs, not the long-run entry result."],
+  "mx3": ["Correct: the long-run tangency is on the falling part of ATC, so price is above MC and the firm has excess capacity.", "Zero barriers and a horizontal firm demand describe perfect competition.", "One firm describes a monopoly, not monopolistic competition.", "A binding ceiling is a price control, not a feature of monopolistic competition."],
+  "mp1": ["Correct: the Lerner index is (P − MC) / P, so a bigger markup means more monopoly power.", "The unemployment rate measures the labor market, not pricing power.", "Income elasticity measures how demand responds to income.", "The CPI measures the price level of a basket of goods."],
+  "mp2": ["Correct: third-degree discrimination charges different groups, such as students and adults, different prices.", "Charging a different price for every unit sold to one buyer is first-degree discrimination.", "Quantity discounts based on how much is bought are second-degree discrimination.", "A price ceiling is a legal maximum price, not a way of splitting buyers."],
+  "mp3": ["Correct: the HHI adds up squared market shares and is used to judge how concentrated a market is after a merger.", "Counting firms ignores their sizes, while the HHI weights larger firms more.", "Price elasticity measures responsiveness to price, not market concentration.", "A price floor is a legal minimum price, not a concentration measure."],
+  "re1": ["Correct: the NBER definition requires a broad, lasting decline in activity measured from peak to trough.", "A single month of falling CPI is about prices, not a broad decline in economic activity.", "A rate increase is a policy action, not the definition of a recession.", "A point inside a production frontier means unused resources, not the NBER's definition."],
+  "re2": ["Correct: the unemployment rate is the unemployed divided by the labor force.", "The whole population includes children, retirees, and others outside the labor force, so it is the wrong denominator.", "One minus the CPI is not a meaningful labor-market measure.", "Capacity utilization measures how much of factories' capacity is in use, not unemployment."],
+  "re3": ["Correct: dividing nominal income by the CPI and multiplying by 100 removes the effect of price changes.", "Multiplying by the CPI would add price changes instead of removing them.", "The unemployment rate measures joblessness, not purchasing power.", "Government spending minus taxes is the budget balance, not real income."],
+  "fe1": ["Correct: the Fed's mandate is maximum employment, stable prices, and moderate long-term interest rates.", "Balancing the federal budget is a fiscal matter for Congress, not the Fed.", "The mandate says maximum employment, not zero unemployment.", "The minimum wage is set by lawmakers, not the Federal Reserve."],
+  "fe2": ["Correct: buying securities puts reserves into banks, which tends to push the federal funds rate down.", "A tax cut is fiscal policy decided by Congress, not an open-market operation.", "There is no one-for-one link between a securities purchase and the CPI.", "Open-market operations are monetary policy carried out by the Fed, not fiscal policy."],
+  "fe3": ["Correct: with output and velocity held equal, faster money growth shows up as a higher price level.", "More money chasing the same goods pushes prices up, not down.", "Tax rates are fiscal policy and are not what the quantity theory describes.", "A firm's ATC shifts with its costs, not directly with the money supply."],
+  "fp1": ["Correct: fiscal policy is government spending and taxes, set by Congress and the administration.", "Open-market operations are the Fed's monetary policy tool.", "The Lerner index measures monopoly power.", "A price ceiling is a price control, not fiscal policy."],
+  "fp2": ["Correct: a rebate raises household income, which is meant to raise household spending.", "A rebate goes to households and does not shift a firm's marginal cost.", "A rebate is not a legal minimum price.", "A rebate does not set prices by law; if anything, more spending can put upward pressure on prices."],
+  "fp3": ["Correct: spending adds a full dollar of demand, while the matching tax cuts spending by less than a dollar because households also save less.", "Output does change, because the spending and tax effects do not cancel out.", "Spending and taxes are fiscal policy, not monetary policy.", "A shortage comes from a price below equilibrium, not from the balanced-budget multiplier."],
+};
+
+function withChoiceNotes(question: StoredQuestion): StoredQuestion {
+  if (question.kind !== "mcq") return question;
+  const notes = PRACTICE_CHOICE_NOTES[question.id];
+  return notes && notes.length === question.choices.length ? { ...question, choiceExplanations: [...notes] } : question;
+}
+
 export function bankForUnit(unit: UnitId): StoredQuestion[] {
-  return PRACTICE_BANK.filter((item) => item.unit === unit).map((item) => item.question);
+  return PRACTICE_BANK.filter((item) => item.unit === unit).map((item) => withChoiceNotes(item.question));
 }
 
 export function findBankQuestion(unit: UnitId, questionId: string): StoredQuestion | null {
