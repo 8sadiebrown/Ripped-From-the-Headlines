@@ -79,6 +79,7 @@ const cpiQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "The release says the all-items index increased 9.1 percent for the 12 months ending June.",
+    choiceExplanations: ["This is correct because the release states the all-items index increased 9.1 percent for the 12 months ending June.","This is incorrect because the 9.1 percent figure represents price changes, not real GDP.","This is incorrect because the 9.1 percent figure is a price index change, not the unemployment rate.","This is incorrect because the figure measures consumer prices, not the federal funds rate."],
     points: 1,
   },
   {
@@ -93,6 +94,7 @@ const cpiQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "A monthly change and a 12-month change answer different questions. Annual inflation here is the 9.1 percent figure.",
+    choiceExplanations: ["This is correct because a monthly change and a 12-month change answer different questions, with annual inflation given by the 9.1 percent figure.","This is incorrect because monthly inflation rates do not simply equal the annual rate divided by 12 due to compounding and varying monthly changes.","This is incorrect because the 1.3 percent represents the all-items monthly increase, not the core index.","This is incorrect because the 1.3 percent measures price level changes rather than real wages."],
     points: 1,
   },
   {
@@ -107,6 +109,7 @@ const cpiQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "When inflation is high, the Fed raises the policy rate. Dearer credit is meant to cool spending and bring inflation down, at the risk of slower GDP growth.",
+    choiceExplanations: ["This is correct because when inflation is high, the Fed raises the policy rate to cool spending and bring inflation down.","This is incorrect because cutting taxes and raising government spending would generally stimulate spending rather than fight inflation.","This is incorrect because lowering interest rates would stimulate the economy rather than help slow down inflation.","This is incorrect because tariffs are not the usual Federal Reserve policy response to high inflation."],
     points: 1,
   },
 ];
@@ -169,6 +172,7 @@ const fedQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "The decision in the statement is the target range for the federal funds rate.",
+    choiceExplanations: ["The decision in the statement is the target range for the federal funds rate.","The corporate income tax rate is not the tool the FOMC set in this statement.","A tariff on bank deposits is not the tool mentioned in the statement.","The required reserve ratio on Treasury bills is not the tool the FOMC set."],
     points: 1,
   },
   {
@@ -183,6 +187,7 @@ const fedQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "The Committee raised the target range. That is tighter monetary policy, aimed at inflation, even though a bank had just failed.",
+    choiceExplanations: ["The Committee raised the target range, which is tighter monetary policy aimed at inflation.","The Fed did not cut the federal funds rate or ease policy.","A tax increase on bank deposits was not the policy chosen by the Fed.","A new spending bill is fiscal policy and was not chosen by the Fed."],
     points: 1,
   },
   {
@@ -197,6 +202,7 @@ const fedQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "The timing puts the rate increase next to a banking crisis, which is why the statement's line about a sound and resilient system was doing real work.",
+    choiceExplanations: ["The timing puts the rate increase next to a banking crisis, which is why the statement mentioned a sound and resilient system.","The CPI is not calculated from bank profits.","A bank failure does not automatically raise the tariff rate.","Deposit insurance is not a price ceiling on loans."],
     points: 1,
   },
 ];
@@ -271,6 +277,7 @@ const steelQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "A tariff is a tax collected on imports. It is not a ceiling and it is not a subsidy to foreign producers.",
+    choiceExplanations: ["A tariff is indeed a tax collected on imports.","A tariff is not a price ceiling.","A tariff is not an increase in the money supply.","A tariff is not a subsidy paid to foreign mills."],
     points: 1,
   },
   {
@@ -285,6 +292,7 @@ const steelQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "The tariff wedge raises what buyers pay and reduces the quantity bought.",
+    choiceExplanations: ["The tariff wedge raises what buyers pay and reduces the quantity bought.","A tariff does not lower the domestic price and raise imports.","The domestic price does not remain unchanged under a binding tariff.","A tariff does not shift the demand curve for steel to the right by law."],
     points: 1,
   },
   {
@@ -299,6 +307,7 @@ const steelQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "Section 232 of the Trade Expansion Act of 1962 lets the president act on imports found to threaten national security.",
+    choiceExplanations: ["Section 232 of the Trade Expansion Act of 1962 lets the president act on imports found to threaten national security.","Section 232 is not about the federal funds rate.","Section 232 is not about the unemployment rate.","Section 232 is not about antitrust merger review."],
     points: 1,
   },
 ];
@@ -369,6 +378,7 @@ const wageQuestions: StoredQuestion[] = [
     choices: ["a price floor in the labor market", "a price ceiling in the labor market", "a tariff on meals", "a tax wedge on labor supply only when it is below equilibrium"],
     correctIndex: 0,
     explanation: "The law stops the wage from falling below $20. That is a floor, and it binds only if $20 is above the market wage.",
+    choiceExplanations: ["The law stops the wage from falling below $20, which is a floor in the labor market.","A price ceiling sets a legal maximum, whereas the minimum wage sets a legal floor.","The wage law applies to labor, not as a tariff on meals.","A minimum wage is a legal floor, not a tax wedge."],
     points: 1,
   },
   {
@@ -383,6 +393,7 @@ const wageQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "Firms hire only the workers they want at the higher wage. That is the quantity demanded, which is less than the quantity supplied.",
+    choiceExplanations: ["Firms hire only the workers they want at the higher wage, which is the quantity of labor demanded at $20.","The quantity of labor supplied exceeds the number of jobs filled.","A binding floor reduces employment below the equilibrium quantity rather than making it larger.","Minimum wage floors can bind when set above the market wage."],
     points: 1,
   },
   {
@@ -397,6 +408,7 @@ const wageQuestions: StoredQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "At a wage above equilibrium, quantity supplied of labor exceeds quantity demanded.",
+    choiceExplanations: ["At a wage above equilibrium, quantity supplied exceeds quantity demanded, so more people want the jobs than firms want to hire.","This describes a shortage of workers, which occurs under a price ceiling rather than a surplus.","A surplus occurs when the wage is above equilibrium, not below.","A surplus means an excess supply of labor, not a shortage of workers."],
     points: 1,
   },
 ];

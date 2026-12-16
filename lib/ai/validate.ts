@@ -246,7 +246,18 @@ export function validateModelOutput(raw: unknown, articleText: string): Validati
       errors.push(`Multiple choice ${index + 1} needs correctIndex 0, 1, 2, or 3.`);
     }
     if (!explanation || explanation.length < 12) errors.push(`Multiple choice ${index + 1} needs an explanation.`);
-    facing.push(prompt ?? "", explanation ?? "", ...choices.filter((choice): choice is string => !!choice));
+    const optionNotes = Array.isArray(item.choiceExplanations) ? item.choiceExplanations.map((note) => asString(note)) : null;
+    const optionNotesOk =
+      !!optionNotes && optionNotes.length === 4 && optionNotes.every((note) => !!note && note.length >= 4 && note.length <= 400);
+    if (item.choiceExplanations != null && !optionNotesOk) {
+      errors.push(`Multiple choice ${index + 1} needs choiceExplanations: exactly 4 short explanations, one per choice.`);
+    }
+    facing.push(
+      prompt ?? "",
+      explanation ?? "",
+      ...choices.filter((choice): choice is string => !!choice),
+      ...(optionNotesOk ? optionNotes!.filter((note): note is string => !!note) : []),
+    );
     if (
       prompt &&
       explanation &&
@@ -263,6 +274,7 @@ export function validateModelOutput(raw: unknown, articleText: string): Validati
         choices,
         correctIndex,
         explanation,
+        ...(optionNotesOk ? { choiceExplanations: optionNotes!.map((note) => note as string) } : {}),
         points: 1,
       };
       questions.push(question);

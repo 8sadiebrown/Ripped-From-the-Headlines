@@ -39,7 +39,9 @@ export async function POST(request: Request) {
     const selected = body.answer;
     const correct = selected === question.correctIndex;
     await recordPractice(user.id, body.unit, body.key, correct);
-    return json({ correct, explanation: question.explanation, correctIndex: question.correctIndex });
+    const notes = question.choiceExplanations;
+    const choiceExplanations = Array.isArray(notes) && notes.length === question.choices.length ? notes : null;
+    return json({ correct, explanation: question.explanation, correctIndex: question.correctIndex, choiceExplanations });
   }
 
   const answer = sanitizeGraphAnswer(body.answer);

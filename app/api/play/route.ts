@@ -1,6 +1,7 @@
 import { getActiveClassId, getCurrentUser } from "@/lib/auth";
 import { resolveStudentClassId } from "@/lib/class-context";
 import { readAnswers } from "@/lib/answers";
+import { answersFromLocked } from "@/lib/feedback";
 import { gradeAssignment } from "@/lib/grade-assignment";
 import { guardOrigin, json } from "@/lib/http";
 import {
@@ -8,6 +9,7 @@ import {
   getAssignment,
   getDaily,
   insertPlay,
+  lockedAnswers,
   officialPlay,
   resolveDay,
   snapshotFrom,
@@ -53,7 +55,13 @@ export async function POST(request: Request) {
     if (existing) return json({ playId: existing.id, already: true });
   }
 
-  const parsed = readAnswers(body?.answers, assignment.questions);
+  // Score from the answers locked question by question on the server, never from the client payload.
+  const locked = await lockedAnswers(user.id, assignment.id, mode, mode === "extra" ? null : day);
+  const unsubmitted = assignment.questions.filter((question) => !locked.has(question.id));
+  if (unsubmitted.length > 0) {
+    return json({ message: `Submit every question before finishing. ${unsubmitted.length} left.` }, 400);
+  }
+  const parsed = readAnswers(answersFromLocked(assignment.questions, locked), assignment.questions);
   if (parsed.missing) return json({ message: parsed.missing }, 400);
   const report = gradeAssignment(assignment.questions, parsed.answers);
   try {

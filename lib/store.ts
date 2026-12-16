@@ -792,3 +792,42 @@ export async function questionsFromArchive(unit: string, limit = 6): Promise<Arc
   }
   return found;
 }
+
+/** Answers a student has submitted (locked) question by question in one attempt. */
+export async function lockedAnswers(userId: string, assignmentId: string, mode: string, day: string | null): Promise<Map<string, unknown>> {
+  await ready();
+  const result = await db().execute({
+    sql: "SELECT question_id, answer FROM question_checks WHERE user_id = ? AND assignment_id = ? AND mode = ? AND day = ? ORDER BY created_at ASC",
+    args: [userId, assignmentId, mode, day ?? ""],
+  });
+  const map = new Map<string, unknown>();
+  for (const row of result.rows) {
+    const record = row as SqlRow;
+    try {
+      map.set(text(record, "question_id"), JSON.parse(text(record, "answer")));
+    } catch {
+      // ignore unreadable rows
+    }
+  }
+  return map;
+}
+
+/** Locks one answer. The first submission wins; later submissions return the stored answer. */
+export async function lockAnswer(userId: string, assignmentId: string, mode: string, day: string | null, questionId: string, answer: unknown): Promise<unknown> {
+  await ready();
+  await db().execute({
+    sql: `INSERT INTO question_checks (user_id, assignment_id, mode, day, question_id, answer, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, assignment_id, mode, day, question_id) DO NOTHING`,
+    args: [userId, assignmentId, mode, day ?? "", questionId, JSON.stringify(answer ?? null), new Date().toISOString()],
+  });
+  const stored = await lockedAnswers(userId, assignmentId, mode, day);
+  return stored.get(questionId);
+}
+
+export async function clearLockedAnswers(userId: string, assignmentId: string, mode: string, day: string | null): Promise<void> {
+  await ready();
+  await db().execute({
+    sql: "DELETE FROM question_checks WHERE user_id = ? AND assignment_id = ? AND mode = ? AND day = ?",
+    args: [userId, assignmentId, mode, day ?? ""],
+  });
+}

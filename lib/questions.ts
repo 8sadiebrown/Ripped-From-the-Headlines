@@ -22,6 +22,8 @@ export type McqQuestion = {
   choices: string[];
   correctIndex: number;
   explanation: string;
+  /** Optional short explanation for each option, in choice order. */
+  choiceExplanations?: string[];
   points: number;
 };
 

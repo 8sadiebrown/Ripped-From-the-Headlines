@@ -68,6 +68,7 @@ Return a JSON object with exactly these fields:
 - analysis: 3 to 5 objects {prompt, modelAnswer, rubric} where rubric is an array of at least 2 criteria
 - graph: the graph object described above (with prompt and explanation), or null when focus is macro
 - multipleChoice: 3 to 5 objects {prompt, choices, correctIndex, explanation}. choices has exactly 4 strings. correctIndex is 0, 1, 2, or 3.
+  Each multipleChoice object also has choiceExplanations: exactly 4 short strings, one per choice in the same order. For the correct choice, say why it is right. For each wrong choice, say why it is wrong. One or two sentences each.
 
 Do not put any number in the headline, summary, prompts, choices, explanations, or model answers unless that same number appears in the article.
 Do not copy a whole paragraph from the article into the summary.

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { StoryHeader, StorySide, type StoryInfo } from "@/components/story-panel";
 import { GraphBoard } from "@/components/graph-board";
+import { McqReview } from "@/components/question-feedback";
 import { emptyAnswer, type GraphAnswer, type PublicGraph } from "@/lib/graph/model";
 import type { GradeResult } from "@/lib/graph/grade";
 import type { PublicQuestion } from "@/lib/questions";
@@ -20,6 +21,7 @@ export function PracticePlayer({ unit, items }: { unit: string; items: Item[] })
     solution?: GraphAnswer;
     graph?: PublicGraph;
     correctIndex?: number;
+    choiceExplanations?: string[] | null;
   }>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -95,8 +97,8 @@ export function PracticePlayer({ unit, items }: { unit: string; items: Item[] })
       {story ? <StoryHeader story={story} /> : null}
       <p className="stepper"><span>Question {index + 1} of {items.length}</span><span>{correctCount} correct so far</span></p>
       <article className="card stack">
-        {question.kind === "mcq" ? (
-          <fieldset className="choices" disabled={!!feedback}>
+        {question.kind === "mcq" && !feedback ? (
+          <fieldset className="choices">
             <legend>{question.prompt}</legend>
             {question.choices.map((choice, choiceIndex) => (
               <label className="choice" key={choice}>
@@ -106,27 +108,36 @@ export function PracticePlayer({ unit, items }: { unit: string; items: Item[] })
             ))}
           </fieldset>
         ) : null}
-        {question.kind === "graph" ? (
+        {question.kind === "mcq" && feedback ? <h2>{question.prompt}</h2> : null}
+        {question.kind === "graph" && !feedback ? (
           <>
             <h2>{question.prompt}</h2>
             <GraphBoard graph={question.graph} value={graph} onChange={feedback ? undefined : setGraph} readOnly={!!feedback} />
           </>
         ) : null}
         {error ? <p className="error" role="alert">{error}</p> : null}
-        {feedback ? (
+        {feedback && question.kind === "mcq" ? (
+          <McqReview
+            choices={question.choices}
+            selectedIndex={selected}
+            correctIndex={feedback.correctIndex ?? -1}
+            explanation={feedback.explanation}
+            choiceExplanations={feedback.choiceExplanations ?? null}
+          />
+        ) : null}
+        {feedback && question.kind === "graph" ? (
           <div className={feedback.correct ? "banner" : "error"} role="status">
             <strong>{feedback.correct ? "Correct." : "Not quite."}</strong>
             <p>{feedback.explanation}</p>
             {feedback.criteria?.map((criterion) => (
               <p key={criterion.id}>{criterion.ok ? "Right: " : "Check: "}{criterion.detail}</p>
             ))}
-            {question.kind === "mcq" && feedback.correctIndex != null ? (
-              <p>The keyed answer is: {question.choices[feedback.correctIndex]}</p>
-            ) : null}
           </div>
         ) : null}
         {feedback?.solution && feedback.graph ? (
           <div>
+            <h3>Your diagram</h3>
+            <GraphBoard graph={question.kind === "graph" ? question.graph : feedback.graph} value={graph} readOnly />
             <h3>A correct diagram</h3>
             <GraphBoard graph={feedback.graph} value={feedback.solution} readOnly annotated />
           </div>

@@ -1,10 +1,11 @@
 import { notFound, redirect } from "next/navigation";
-import { Player } from "@/components/player";
+import { Player, type SubmittedQuestion } from "@/components/player";
+import { feedbackFor } from "@/lib/feedback";
 import { getActiveClassId, getCurrentUser } from "@/lib/auth";
 import { resolveStudentClassId } from "@/lib/class-context";
 import { formatDay } from "@/lib/dates";
 import { toPublicQuestion } from "@/lib/questions";
-import { extraPlay, getAssignment, getDaily, officialPlay, resolveDay } from "@/lib/store";
+import { extraPlay, getAssignment, getDaily, lockedAnswers, officialPlay, resolveDay } from "@/lib/store";
 
 export const metadata = { title: "Assignment" };
 
@@ -51,8 +52,14 @@ export default async function PlayPage({
     if (existing) redirect(`/results/${existing.id}`);
   }
 
+  const locked = await lockedAnswers(user.id, assignment.id, mode, mode === "extra" ? null : day);
+  const initialSubmitted: SubmittedQuestion[] = assignment.questions
+    .filter((question) => locked.has(question.id))
+    .map((question) => ({ questionId: question.id, answer: locked.get(question.id), feedback: feedbackFor(question, locked.get(question.id)) }));
+
   return (
     <Player
+      initialSubmitted={initialSubmitted}
       assignmentId={assignment.id}
       day={day}
       mode={mode}

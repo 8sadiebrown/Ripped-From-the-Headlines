@@ -101,6 +101,16 @@ CREATE TABLE IF NOT EXISTS skipped_articles (
   reason TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS question_checks (
+  user_id TEXT NOT NULL,
+  assignment_id TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  day TEXT NOT NULL DEFAULT '',
+  question_id TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, assignment_id, mode, day, question_id)
+);
 CREATE TABLE IF NOT EXISTS practice_attempts (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
